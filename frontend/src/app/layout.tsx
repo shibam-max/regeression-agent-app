@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SBPPA Regression Agent",
-  description: "OnBase 26.1 regression assistant — Phase 0 scaffold",
+  title: "Regression Agent",
+  description: "LLM-driven regression testing assistant — scaffold",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

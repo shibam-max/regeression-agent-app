@@ -1,9 +1,9 @@
 """CLI for the Jira + Xray scraper.
 
     uv run python -m app.tools.scraper_cli login                # one-time SSO, saves cookies
-    uv run python -m app.tools.scraper_cli issue SBPPA-14878    # REST fetch
-    uv run python -m app.tools.scraper_cli exec SBPPA-14878     # Xray scrape: tests in execution
-    uv run python -m app.tools.scraper_cli steps SBPPA-XXXXX    # Xray scrape: test steps
+    uv run python -m app.tools.scraper_cli issue DEMO-101       # REST fetch
+    uv run python -m app.tools.scraper_cli exec DEMO-101        # Xray scrape: tests in execution
+    uv run python -m app.tools.scraper_cli steps DEMO-XXXXX     # Xray scrape: test steps
 """
 from __future__ import annotations
 

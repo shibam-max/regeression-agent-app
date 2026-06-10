@@ -1,9 +1,9 @@
-"""Desktop executor — pywinauto wrapper for Unity Client and OnBase Studio.
+"""Desktop executor — pywinauto wrapper for the WinForms Desktop Client and admin Studio.
 
 Both apps are WPF / Win32 hybrids. pywinauto's ``uia`` backend reads the
 Microsoft UI Automation tree, which is what AccessibilityInsights / Inspect.exe
-also use. Most Hyland controls expose either an ``AutomationId`` or a ``Name``,
-so the locator strategy is:
+also use. Most controls in these enterprise apps expose either an
+``AutomationId`` or a ``Name``, so the locator strategy is:
 
  1. AutomationId   (most stable when set)
  2. Name           (visible label / text)

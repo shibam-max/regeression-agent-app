@@ -23,10 +23,10 @@ class RouteDecision:
 # Keyword groups — first match wins. Order matters: more specific phrases first.
 KEYWORDS: dict[ClientName, list[str]] = {
     "studio": [
-        r"\bonbase studio\b",
+        r"\badmin studio\b",
         r"\bstudio\b",
         r"\bworkflow studio\b",
-        r"\bconfiguration\b",  # OnBase Configuration is a Studio sibling
+        r"\bconfiguration\b",  # admin Configuration tool is a Studio sibling
         r"\bunity form designer\b",
     ],
     "unity": [

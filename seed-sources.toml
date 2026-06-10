@@ -25,28 +25,27 @@
 path  = "data/seed-corpus"
 label = "app-docs"
 
-# ─── OnBase 26.1 sibling-repo sources (SBPPA team default) ───────────────────
-# These are enabled by default because they are the canonical regression corpus
-# for the SBPPA + OnBase Workflow team. On machines that don't have the sibling
-# repo cloned, the seed command will print `[skip] not found` and move on — no
-# crash, no manual editing required.
+# ─── Optional sibling-repo sources ───────────────────────────────────────────
+# Point these at any local docs you'd like indexed alongside the in-repo seed
+# corpus. On machines that don't have these folders, the seed command will
+# print `[skip] not found` and move on — no crash, no manual editing required.
 #
 # To remap to a different location, change `path` (Windows paths use forward
 # slashes for portability with TOML).
 
-# Process rules, label/fixVersion policy, naming conventions, SBPPA agent spec,
-# plus the 50+ Workflow engineering reference docs under docs/onbase-workflow.
+# Process rules, label/fixVersion policy, naming conventions, agent specs,
+# plus any engineering reference docs.
 [[source]]
-path  = "C:/26.1_Onbase/.github/agents"
+path  = "C:/enterprise-app/.github/agents"
 label = "agent-spec"
 
-# SBPPA regression test guides (HTML), run-log / defect / coverage templates.
+# Regression test guides (HTML), run-log / defect / coverage templates.
 [[source]]
-path  = "C:/26.1_Onbase/docs"
+path  = "C:/enterprise-app/docs"
 label = "regression-docs"
 
 # Sibling regression-agent templates folder (per-team conventions, if present).
 [[source]]
-path    = "C:/26.1_Onbase/regression-agent/templates"
+path    = "C:/enterprise-app/regression-agent/templates"
 label   = "team-templates"
 enabled = false

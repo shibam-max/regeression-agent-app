@@ -169,7 +169,7 @@ export default function ChatPage() {
       {/* Left: chat transcript */}
       <section className="flex w-[480px] flex-col">
         <header className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
-          <h1 className="text-lg font-semibold">SBPPA Regression Agent</h1>
+          <h1 className="text-lg font-semibold">Regression Agent</h1>
           <span
             className={
               "rounded-full px-2 py-0.5 text-xs " +
@@ -185,7 +185,7 @@ export default function ChatPage() {
         <div className="flex-1 space-y-2 overflow-y-auto pr-1 text-sm">
           {messages.length === 0 && (
             <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-muted">
-              Type <code>run SBPPA-14878</code> to fetch a Jira test and start a live drive,
+              Type <code>run DEMO-101</code> to fetch a Jira test and start a live drive,
               or ask any question for a RAG-grounded answer with citations.
             </div>
           )}
@@ -221,7 +221,7 @@ export default function ChatPage() {
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={connected ? "run SBPPA-14878 | pass | fail <r> | stop" : "Waiting for backend…"}
+            placeholder={connected ? "run DEMO-101 | pass | fail <r> | stop" : "Waiting for backend…"}
             disabled={!connected || streaming}
             className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-accent/60"
           />

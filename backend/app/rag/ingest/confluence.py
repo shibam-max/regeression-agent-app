@@ -2,10 +2,10 @@
 
 To enable, fill in these env vars in `.env`:
 
-    CONFLUENCE_BASE_URL=https://hyland.atlassian.net/wiki
-    CONFLUENCE_EMAIL=you@hyland.com
+    CONFLUENCE_BASE_URL=https://your-org.atlassian.net/wiki
+    CONFLUENCE_EMAIL=you@example.com
     CONFLUENCE_API_TOKEN=<a Confluence API token from https://id.atlassian.com/manage-profile/security/api-tokens>
-    CONFLUENCE_SPACE_KEYS=SBPPA,QUAL,OB26       # comma-separated
+    CONFLUENCE_SPACE_KEYS=DEMO,DOCS,KB           # comma-separated
 
 Then run:
 
@@ -66,7 +66,7 @@ def ingest_confluence() -> dict:
     if not s.confluence_space_keys_list:
         raise RuntimeError(
             "No Confluence spaces configured. Set CONFLUENCE_SPACE_KEYS in .env "
-            "to a comma-separated list of space keys (e.g. SBPPA,QUAL,OB26)."
+            "to a comma-separated list of space keys (e.g. DEMO,DOCS,KB)."
         )
 
     # Lazy import so the package isn't required unless the user actually uses it

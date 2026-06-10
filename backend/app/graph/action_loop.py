@@ -33,7 +33,7 @@ from app.executors.web import WebExecutor
 
 log = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are a UI test automation agent driving the OnBase Web Client.
+SYSTEM_PROMPT = """You are a UI test automation agent driving an enterprise web client.
 
 You receive ONE screenshot of the current browser state plus a single test step
 to accomplish. Reply with EXACTLY ONE JSON object describing the next atomic
@@ -56,7 +56,7 @@ Rules:
   user account menu in the top-right. The user is already logged in.
 - If the page shows a user-account dropdown is open, click outside it first.
 
-OnBase Web layout hints (very important):
+Web-client layout hints (very important):
 - The default page after login is "Document Retrieval".
 - To navigate to another module, click the grid/hamburger "Main Menu" button
   in the top-left of the header. The side navigation panel opens listing

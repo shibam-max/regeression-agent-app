@@ -26,21 +26,21 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     rag_min_score: float = 0.30  # below this we drop the chunk (cosine similarity)
     # ── Atlassian (Jira + Confluence share one token) ──────────────────────────
-    jira_base_url: str = "https://hyland.atlassian.net"
+    jira_base_url: str = "https://your-org.atlassian.net"
     atlassian_email: str = ""
     atlassian_api_token: str = ""  # https://id.atlassian.com/manage-profile/security/api-tokens
     # ── Confluence (stub for now) ────────────────────────────────────────────
     confluence_base_url: str = ""
     confluence_email: str = ""
     confluence_api_token: str = ""
-    confluence_space_keys: str = ""  # comma-separated: "SBPPA,QUAL,OB26"
+    confluence_space_keys: str = ""  # comma-separated: "DEMO,DOCS,KB"
 
     # ── MRG (stub for now) ───────────────────────────────────────────────────
     mrg_data_dir: str = ""
 
-    # ── OnBase client credentials (used for auto-login on Login.aspx) ────────
-    onbase_web_user: str = ""
-    onbase_web_pass: str = ""
+    # ── Web-app credentials (used for auto-login on Login.aspx) ──────────────
+    app_web_user: str = ""
+    app_web_pass: str = ""
 
     # ── Vision action loop ──────────────────────────────────────────────────
     action_loop_max_steps: int = 8  # per Xray step

@@ -1,7 +1,7 @@
 [project]
 name = "regression-agent-backend"
 version = "0.1.0"
-description = "FastAPI + LangGraph backend for the SBPPA regression agent"
+description = "FastAPI + LangGraph backend for the Regression Agent App"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,193 +1,206 @@
 # Regression Agent App
 
-LLM-based regression-testing assistant for the OnBase SBPPA team, anchored on
-Jira Xray Test Plan **[SBPPA-14690](https://hyland.atlassian.net/browse/SBPPA-14690)**
-("26.1 - Regression - Workflow").
+> A production-grade **AI agent** that drives a real desktop/web application end-to-end:
+> reads a Jira/Xray test case, decides which client to launch, walks the steps with a
+> **vision-LLM action loop**, and answers questions with a **RAG**-grounded chat — all
+> streamed live to a Next.js UI over a single WebSocket.
 
-Standalone web app — runs outside VS Code. Same prompts and templates as the
-in-editor Copilot agent at [`shibam-dev333/regression-agent`](https://github.com/shibam-dev333/regression-agent),
-but with a browser UI, RAG over Confluence + MRG, scheduled jobs, and a real
-compliance gate you can unit-test.
+[![Python](https://img.shields.io/badge/python-3.11+-3776ab.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-0.2-1c3c5a.svg)](https://langchain-ai.github.io/langgraph/)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000.svg)](https://nextjs.org/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.49-2ead33.svg)](https://playwright.dev/)
+[![Qdrant](https://img.shields.io/badge/Qdrant-1.12-dc382d.svg)](https://qdrant.tech/)
 
-## Stack
+---
 
-| Layer | Choice |
+## Why this project
+
+Most "AI agent" demos stop at a chat box wired to an LLM. This repo is the next layer:
+a **stateful, tool-using agent** that has to negotiate a real enterprise UI it didn't
+write, recover from the LLM's bad calls, and stay grounded in indexed documentation
+instead of hallucinating policy.
+
+It is built around a regression-testing workflow for an enterprise content app —
+Jira Xray test plans, a browser Web Client, a WinForms desktop client, and an
+admin Studio — but every component (FSM, action loop, executor, router, RAG,
+gate) is reusable for any "drive a real app from a spec" agent.
+
+## What it demonstrates
+
+| Skill | Where it lives |
 |---|---|
-| LLM | GitHub Models (`https://models.inference.ai.azure.com`) via OpenAI-compatible API |
-| Agent | LangGraph + LangChain (Python) |
-| RAG | Qdrant + LangChain vector store |
-| Backend | FastAPI + WebSocket |
-| Frontend | Next.js 15 (App Router) + TypeScript + Tailwind |
-| Session state | SQLite (dev) / Postgres (prod) — LangGraph checkpointer |
-| Auth | NextAuth (GitHub OAuth) + Atlassian OAuth 2.0 — *Phase 1+* |
+| **Stateful agent design** with LangGraph + checkpointers | [backend/app/graph/drive.py](backend/app/graph/drive.py), [backend/app/graph/drive_runner.py](backend/app/graph/drive_runner.py) |
+| **Vision-LLM action loop** — JPEG screenshot → JSON action → execute → reflect | [backend/app/graph/action_loop.py](backend/app/graph/action_loop.py) |
+| **Tool / executor abstraction** (Web · Unity · Studio) under one interface | [backend/app/executors/base.py](backend/app/executors/base.py), [backend/app/executors/web.py](backend/app/executors/web.py), [backend/app/executors/desktop.py](backend/app/executors/desktop.py) |
+| **Hybrid heuristic + LLM router** (cheap keyword pass, LLM fallback) | [backend/app/graph/router.py](backend/app/graph/router.py) |
+| **RAG with citations** over Confluence + local docs + scraped Xray pages | [backend/app/rag/](backend/app/rag) |
+| **Custom Playwright scraper** for Xray's nested-iframe Test pages | [backend/app/tools/jira_scraper.py](backend/app/tools/jira_scraper.py) |
+| **Streaming WebSocket protocol** (tokens, sources, frames, steps, status) | [backend/app/routes/chat.py](backend/app/routes/chat.py), [frontend/src/app/page.tsx](frontend/src/app/page.tsx) |
+| **Compliance gate** — pure function, unit-testable, blocks bad bug drafts | [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md) (Phase 3) |
+| **OpenAI-compatible LLM swap** (GitHub Models today, any provider tomorrow) | [backend/app/llm.py](backend/app/llm.py), [backend/app/config.py](backend/app/config.py) |
 
-## Architecture
-
-End-state (Phase 6). Solid = wired today (Phase 0). Dashed = arrives in later phases.
+## Architecture at a glance
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser"]
-        UI["Next.js 15 chat UI<br/>(React 19 + Tailwind)"]
+    subgraph Browser["Next.js 15 UI"]
+        UI["Chat + live frame view"]
     end
 
-    subgraph Backend["FastAPI backend (Python)"]
-        WS["WebSocket /api/chat"]
-        REST["REST /api/status<br/>/api/coverage /api/health"]
-        GRAPH["LangGraph FSM<br/>CONFIG → PREFLIGHT → FETCH-TEST<br/>→ SHOW-STEP → AWAIT-VERDICT<br/>→ BUG-DRAFT → APPROVAL → POSTED"]
-        GATE["Compliance gate<br/>label / fixVersion / System Type / naming"]
-        TOOLS["LangChain tools<br/>jira / xray / confluence / mrg / runlog"]
-        SCHED["APScheduler<br/>nightly audit + EOD summary"]
-        CKPT[("SQLite / Postgres<br/>LangGraph checkpointer<br/>+ audit log")]
+    subgraph Backend["FastAPI backend"]
+        WS["WS /api/chat<br/>streaming protocol"]
+        ROUTER["Router<br/>(keyword + LLM)"]
+        FSM["LangGraph FSM<br/>CONFIG → PREFLIGHT → FETCH<br/>→ SHOW-STEP → AWAIT-VERDICT<br/>→ BUG-DRAFT → APPROVAL"]
+        LOOP["Vision action loop<br/>screenshot → JSON op → exec"]
+        GATE["Compliance gate<br/>(pure fn, testable)"]
+        EXEC["Executors<br/>Web / Unity / Studio"]
     end
 
     subgraph RAG["RAG layer"]
-        QDRANT[("Qdrant<br/>vector store")]
-        INGEST["Ingest:<br/>Confluence + MRG + Xray<br/>+ past run-logs"]
+        QDRANT[("Qdrant<br/>HNSW vectors")]
+        ING["Ingest<br/>Confluence · Xray · MRG · local"]
     end
 
-    subgraph External["External"]
-        GHM["GitHub Models<br/>(OpenAI-compatible)"]
-        JIRA["Atlassian Cloud<br/>Jira + Xray + Confluence"]
-        SLACK["Slack / Teams<br/>EOD summary"]
-        MRG["OnBase MRG"]
+    subgraph LLM["LLM provider"]
+        GH["GitHub Models<br/>(OpenAI-compatible)"]
     end
 
-    UI ==>|JSON frames| WS
-    UI -.->|fetch| REST
-    WS ==> GRAPH
-    REST -.-> GRAPH
-    GRAPH ==> GHM
-    GRAPH -.-> TOOLS
-    GRAPH -.-> CKPT
-    TOOLS -.-> JIRA
-    TOOLS -.-> QDRANT
-    TOOLS -.-> GATE
-    GATE -.->|writes| JIRA
-    INGEST -.-> QDRANT
-    JIRA -.-> INGEST
-    MRG -.-> INGEST
-    SCHED -.-> GRAPH
-    SCHED -.-> SLACK
+    subgraph Apps["Apps under test"]
+        APP1["Web Client<br/>(Playwright)"]
+        APP2["Desktop Client<br/>(pywinauto)"]
+        APP3["Admin Studio<br/>(pywinauto)"]
+    end
 
-    classDef phase0 stroke:#10b981,stroke-width:2px;
-    classDef later stroke:#64748b,stroke-dasharray: 4 3;
-    class UI,WS,GRAPH,GHM phase0;
-    class REST,GATE,TOOLS,SCHED,CKPT,QDRANT,INGEST,JIRA,SLACK,MRG later;
+    UI <==>|JSON frames| WS
+    WS --> FSM
+    FSM --> ROUTER
+    FSM --> LOOP
+    FSM --> GATE
+    LOOP --> EXEC
+    EXEC --> APP1
+    EXEC --> APP2
+    EXEC --> APP3
+    FSM --> QDRANT
+    ING --> QDRANT
+    FSM --> GH
+    LOOP --> GH
+
+    classDef done stroke:#10b981,stroke-width:2px;
+    class UI,WS,FSM,LOOP,EXEC,ROUTER,QDRANT,ING,GH,APP1,APP2,APP3 done;
 ```
 
-### Request path (Phase 0, today)
+For the deep version (sequence diagrams, state machine, prompt contracts, WS wire
+format) see **[ARCHITECTURE.md](ARCHITECTURE.md)**.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as User (browser)
-    participant FE as Next.js page
-    participant BE as FastAPI /api/chat (WS)
-    participant LG as LangGraph hello node
-    participant GH as GitHub Models
+## How the agent loop actually thinks
 
-    U->>FE: types message
-    FE->>BE: {type:"user", text, history}
-    BE->>LG: invoke(state.messages)
-    LG->>GH: chat.completions (stream)
-    GH-->>LG: token chunks
-    LG-->>BE: AIMessageChunk
-    BE-->>FE: {type:"token", text} (×N)
-    BE-->>FE: {type:"done"}
-    FE-->>U: streamed reply
+The interesting part of the system is the per-step **vision action loop**. The LLM
+never controls the browser directly; instead each tick it sees a screenshot plus the
+test step text and is forced to emit **exactly one JSON action**:
+
+```jsonc
+// Allowed shapes — anything else is rejected and re-prompted
+{"op": "click", "target": "Workflow"}
+{"op": "type",  "target": "Search", "text": "FS: Q11"}
+{"op": "wait",  "ms": 1500}
+{"op": "done",  "verdict": "pass"}
+{"op": "fail",  "reason": "Login dialog never appeared"}
 ```
 
-### Drive loop (Phase 2, planned)
+The Python side parses, executes via the Playwright `WebExecutor` (or the desktop
+`pywinauto` executor for Unity / Studio), appends the outcome to a rolling
+**short-term memory** of the last 4 actions, and screenshots again. The executor's
+locator ladder turns the LLM's natural-language `"target": "Workflow"` into a
+real DOM/UIA element — so the model stays at the abstraction it's good at and the
+imperative work stays in code.
 
-```mermaid
-stateDiagram-v2
-    [*] --> CONFIG
-    CONFIG --> PREFLIGHT: build / env / tester confirmed
-    PREFLIGHT --> FETCH_TEST: env healthy
-    PREFLIGHT --> [*]: blocker (exception path)
-    FETCH_TEST --> SHOW_STEP: next Xray step
-    SHOW_STEP --> AWAIT_VERDICT
-    AWAIT_VERDICT --> SHOW_STEP: pass / next
-    AWAIT_VERDICT --> BUG_DRAFT: fail
-    AWAIT_VERDICT --> FETCH_TEST: block (skip remaining)
-    BUG_DRAFT --> APPROVAL: compliance gate passes
-    BUG_DRAFT --> BUG_DRAFT: gate violation → fix fields
-    APPROVAL --> POSTED: tester says "post"
-    APPROVAL --> BUG_DRAFT: tester says "edit"
-    POSTED --> FETCH_TEST: continue execution
-    FETCH_TEST --> [*]: test plan exhausted
-```
+This is the core pattern: **LLM owns *what to do next*, deterministic code owns
+*how to do it*.** It's what makes the agent recoverable when the model is wrong.
 
-## Status
-
-**Phase 0 — scaffold.** Frontend talks to backend, backend talks to GitHub Models, the
-hello LangGraph node returns a streamed completion. No Jira/Xray, no RAG, no auth yet.
-
-See [`docs/BUILD-PLAN.md`](docs/BUILD-PLAN.md) for the full phase plan (0 → 6).
-
-## Quick start (dev)
-
-Prereqs: Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node 20+, pnpm 9+, Docker.
+## Quick start
 
 ```powershell
-# 1. Copy env template and fill in GITHUB_TOKEN (a PAT with models:read scope)
-Copy-Item .env.example .env
-# Edit .env -> set GITHUB_TOKEN
+git clone https://github.com/shibam-max/regeression-agent-app.git
+cd regeression-agent-app
+Copy-Item .env.example .env       # then set GITHUB_TOKEN
 
-# 2. Start Qdrant + Postgres (used from Phase 1+; safe to start now)
-docker compose up -d
-
-# 3. Backend
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload --port 8000
-
-# 4. Frontend (new terminal)
-cd frontend
-pnpm install
-pnpm dev
+docker compose up -d              # Qdrant + Postgres
+cd backend  ; uv sync ; uv run uvicorn app.main:app --reload --port 8000
+cd ..\frontend ; pnpm install ; pnpm dev
 ```
 
-Open http://localhost:3000 → type a message → it streams back from GitHub Models via
-the LangGraph hello node.
+Open <http://localhost:3000>, type a question for a RAG answer, or
+`run DEMO-101` (any Jira/Xray test key) to fetch a test and start a live drive.
 
-## Repo layout
+Detailed setup (Playwright browsers, Atlassian token, Confluence, Windows desktop
+clients, troubleshooting) is in **[INSTALLATION.md](INSTALLATION.md)**.
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Agent runtime | **LangGraph** + LangChain | Real FSM with checkpoints, not a while-loop |
+| LLM | **GitHub Models** (OpenAI-compatible) | Free tier for dev, swap `base_url` for prod |
+| Vision model | `gpt-4o` (configurable) | Single multimodal call per action tick |
+| Vector store | **Qdrant** (HNSW, cosine) | Fast local, scales to managed cloud |
+| Embeddings | `text-embedding-3-small` / HF fallback | Cheap & swappable |
+| Backend | **FastAPI** + WebSockets | Single duplex channel, native asyncio |
+| UI executor | **Playwright (sync, threaded)** | Bypasses Windows asyncio subprocess gap |
+| Desktop executor | **pywinauto** + `mss` screenshots | UIA-first, image fallback |
+| Frontend | **Next.js 15** App Router + Tailwind 4 | Server components + streamed UI |
+| State | SQLite (dev) → Postgres (prod) | LangGraph checkpointer interface |
+| Auth (planned) | NextAuth GitHub OAuth + Atlassian OAuth 2.0 | Per-user Jira tokens |
+| Scheduling (planned) | APScheduler | Nightly audit + EOD summary |
+
+## Repository layout
 
 ```
-regression-agent-app/
-  backend/                       FastAPI + LangGraph + LangChain (Python, uv)
-    app/
-      main.py                    FastAPI entrypoint
-      llm.py                     GitHub Models client (OpenAI-compatible)
-      graph/
-        drive.py                 LangGraph FSM (skeleton in Phase 0, real in Phase 2)
-      routes/
-        health.py
-        chat.py                  WebSocket /api/chat for streaming
-      compliance.py              Compliance gate (Phase 3)
-      templates/                 Jinja2 templates lifted from sibling repo
-    pyproject.toml
-    uv.lock
-  frontend/                      Next.js 15 + Tailwind (TypeScript, pnpm)
-    src/
-      app/
-        layout.tsx
-        page.tsx                 Chat surface (Phase 0)
-        api/chat/route.ts        Edge proxy -> backend WS
-      components/
-      lib/
-    package.json
-    tsconfig.json
-    tailwind.config.ts
-  docs/
-    BUILD-PLAN.md                Phase 0 -> 6 roadmap
-  docker-compose.yml             Qdrant + Postgres for local dev
-  .env.example
-  .gitignore
-  README.md                      this file
+regeression-agent-app/
+├─ backend/                      FastAPI + LangGraph (Python, uv)
+│  └─ app/
+│     ├─ graph/                  drive FSM, vision action loop, router
+│     ├─ executors/              Web (Playwright) / Desktop (pywinauto)
+│     ├─ rag/                    chunker, embeddings, Qdrant store, retriever
+│     ├─ tools/                  Jira REST + Xray Playwright scraper
+│     ├─ routes/                 /health REST + /api/chat WebSocket
+│     ├─ llm.py                  GitHub Models client
+│     ├─ config.py               pydantic-settings
+│     └─ main.py                 FastAPI entrypoint
+├─ frontend/                     Next.js 15 + Tailwind (TypeScript, pnpm)
+├─ docs/
+│  └─ BUILD-PLAN.md              Phase 0 → 6 roadmap
+├─ data/                         seed corpus, debug dumps, storage state
+├─ docker-compose.yml            Qdrant + Postgres
+├─ ARCHITECTURE.md               deep architecture write-up
+├─ INSTALLATION.md               step-by-step setup
+└─ README.md                     you are here
 ```
+
+## Roadmap
+
+The project is built in phases so each one is a working slice:
+
+| Phase | Scope | State |
+|---|---|---|
+| 0 | Scaffold + streaming hello | ✅ |
+| 1a | RAG with citations | ✅ |
+| D | Xray scraper + sync Playwright web executor | ✅ |
+| E | Vision action loop | ✅ |
+| 2 | Full Drive FSM with checkpointed sessions | 🚧 |
+| 3 | Compliance gate + bug drafter | ⏳ |
+| 4 | Confluence + MRG ingest at scale | ⏳ |
+| 5 | APScheduler audit + EOD summary | ⏳ |
+| 6 | Triage / MRG-drift / exception flows | ⏳ |
+
+Full details: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 
 ## License
 
-Internal Hyland use.
+MIT — feel free to fork and adapt the patterns. The Jira/Xray content shown in
+demos is internal and not included in the repo.
+
+---
+
+*Built by [@shibam-max](https://github.com/shibam-max) as a portfolio piece for
+LLM-driven test automation and agent orchestration.*

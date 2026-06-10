@@ -1,10 +1,10 @@
-"""MRG ingest — STUB.
+"""Knowledge-base ingest — STUB.
 
-OnBase MRG has no public API. Two strategies, pick whichever is cheaper for you:
+The legacy knowledge base (MRG) has no public API. Two strategies, pick whichever is cheaper for you:
 
-Strategy A (recommended): export MRG entries for the Workflow + DocComp modules
-to a folder (one .md/.html/.txt per entry, or a single CSV). Set MRG_DATA_DIR in
-.env. This module then ingests that folder. You re-export periodically.
+Strategy A (recommended): export entries to a folder (one .md/.html/.txt per
+entry, or a single CSV). Set MRG_DATA_DIR in .env. This module then ingests
+that folder. You re-export periodically.
 
 Strategy B: authenticated HTTP scrape against the MRG web UI. Requires a session
 cookie or basic-auth header — write that into `_fetch_mrg_html()` when ready.

@@ -60,7 +60,7 @@ class WebExecutor(Executor):
             "viewport": {"width": 1600, "height": 1000},
             "ignore_https_errors": True,
         }
-        # Reuse Jira/OnBase cookies from any prior interactive session.
+        # Reuse Jira / web-app cookies from any prior interactive session.
         from pathlib import Path as _P
         data_dir = _P(__file__).resolve().parents[3] / "data"
         web_state = data_dir / "web_storage_state.json"
@@ -91,12 +91,12 @@ class WebExecutor(Executor):
         self._page = new_page
 
     def _maybe_auto_login_sync(self) -> None:
-        """If the OnBase Login.aspx form is present, fill it from env creds."""
+        """If a Login.aspx form is present, fill it from env creds."""
         from app.config import get_settings
         from pathlib import Path as _P
 
         s = get_settings()
-        user, pwd = s.onbase_web_user, s.onbase_web_pass
+        user, pwd = s.app_web_user, s.app_web_pass
         page = self._page
         # Detect login page by URL or title
         url = (page.url or "").lower()
@@ -112,7 +112,7 @@ class WebExecutor(Executor):
             return
         if not (user and pwd):
             log.warning(
-                "auto-login: on login page (%s) but ONBASE_WEB_USER/ONBASE_WEB_PASS "
+                "auto-login: on login page (%s) but APP_WEB_USER/APP_WEB_PASS "
                 "are unset. Edit .env.",
                 page.url,
             )
@@ -159,7 +159,7 @@ class WebExecutor(Executor):
             else:
                 log.info("auto-login: success, now at %s", page.url)
                 self.logged_in = True
-                # Persist OnBase cookies separately so we don't clobber the
+                # Persist web-app cookies separately so we don't clobber the
                 # Jira/Xray storage_state used by the scraper.
                 try:
                     out = _P(__file__).resolve().parents[3] / "data" / "web_storage_state.json"
